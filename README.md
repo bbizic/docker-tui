@@ -1,5 +1,7 @@
 # Docker TUI
 
+![Docker TUI — a whale carrying containers with a terminal prompt](assets/logo.svg)
+
 A pane-friendly Docker control room: live activity charts, Compose and network
 groups, k9s-style navigation, and mouse input. Written in Go with Bubble Tea v2,
 Lip Gloss, and Bubbles. Windows is outside the current scope.

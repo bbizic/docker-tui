@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="248" viewBox="0 0 800 248" role="img" aria-labelledby="title desc">
+  <title id="title">Docker TUI</title>
+  <desc id="desc">A mint whale carrying blue container blocks, with a terminal prompt on its side, inside a dark terminal window.</desc>
+  <rect x="1" y="1" width="798" height="246" rx="20" fill="#10151F" stroke="#34435B" stroke-width="2"/>
+  <path d="M1 43H799" stroke="#34435B"/>
+  <g fill="#8B9BB4">
+    <circle cx="24" cy="23" r="4"/>
+    <circle cx="40" cy="23" r="4"/>
+    <circle cx="56" cy="23" r="4"/>
+  </g>
+  <text x="776" y="28" text-anchor="end" fill="#8B9BB4" font-family="monospace" font-size="12" letter-spacing="2">DOCKER-TUI</text>
+
+  <!-- Container deck. -->
+  <g fill="#77B7FF">
+    <rect x="108" y="104" width="34" height="28" rx="4"/>
+    <rect x="148" y="104" width="34" height="28" rx="4"/>
+    <rect x="188" y="104" width="34" height="28" rx="4"/>
+    <rect x="148" y="70" width="34" height="28" rx="4"/>
+  </g>
+  <g stroke="#10151F" stroke-width="2" opacity=".45">
+    <path d="M119 111V125M131 111V125M159 111V125M171 111V125M199 111V125M211 111V125M159 77V91M171 77V91"/>
+  </g>
+
+  <!-- Whale: forked tail on the left, rounded head on the right. -->
+  <path d="M96 145H218C244 145 260 160 260 179C260 198 240 212 210 212H139C105 212 82 194 76 171C55 170 40 153 40 132C56 132 68 141 76 154C77 138 87 127 101 124C104 139 99 151 90 160L96 145Z" fill="#5DE4C7"/>
+  <circle cx="235" cy="169" r="4" fill="#10151F"/>
+  <path d="M244 190H254" stroke="#10151F" stroke-width="3" stroke-linecap="round"/>
+  <g fill="none" stroke="#10151F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M132 166L144 177L132 188"/>
+    <path d="M157 189H173"/>
+  </g>
+
+  <text x="304" y="139" fill="#D6E2F0" font-family="monospace" font-size="42" font-weight="700" letter-spacing="-1">DOCKER <tspan fill="#5DE4C7">/ TUI</tspan></text>
+  <text x="307" y="174" fill="#8B9BB4" font-family="monospace" font-size="16">Your containers. In view.</text>
+</svg>

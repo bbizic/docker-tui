@@ -1,5 +1,11 @@
 package ui
 
+const helpLogo = `              [_]
+          [_][_][_]
+   \_   .--------------.
+    \__/   >_       o   \     DOCKER / TUI
+     \__________________/    Your containers. In view.`
+
 const helpText = `NAVIGATE
   1 / 2 / 3 / 4 / 5   Containers / images / volumes / networks / contexts
   Tab / Shift+Tab      Next / previous resource

@@ -134,7 +134,7 @@ func (m *Model) render() (string, []zone) {
 		state = frames[int((m.now.UnixMilli()/250)%int64(len(frames)))] + " " + mode
 	}
 	right := state + "  " + m.now.Format("15:04:05") + " "
-	left := " ◈ DOCKER / TUI   " + m.contextName()
+	left := " >_ DOCKER / TUI   " + m.contextName()
 	lines := []string{accentStyle.Render(fit(left, m.width-ansi.StringWidth(right))) + mutedStyle.Render(right)}
 	breadcrumb := " engine / " + m.contextName() + " / " + plural(m.resource)
 	if m.scopeKind != "" {

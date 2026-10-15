@@ -661,7 +661,7 @@ func (m *Model) runAction(action docker.Action) tea.Cmd {
 
 func (m *Model) openHelp() {
 	m.screen, m.detailTitle = "help", "FIELD GUIDE / keyboard + mouse"
-	m.viewport.SetContent(helpText)
+	m.viewport.SetContent(accentStyle.Render(helpLogo) + "\n\n" + helpText)
 	m.viewport.GotoTop()
 }
 

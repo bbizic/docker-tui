@@ -106,6 +106,13 @@ a larger pane. UTF-8 and a modern terminal are recommended; a Nerd Font is not
 required; the font should include Unicode Braille characters. Colors adapt to
 the terminal through Bubble Tea's renderer.
 
+The main dashboard has a shaded whale-and-terminal logo in the upper-right
+header. It uses colored Unicode Braille, with a compact version for narrow panes
+and a text fallback for very short panes. Detail pages keep their space for data.
+The artwork is embedded in the executable; no terminal image protocol is needed.
+Its editable source is `assets/terminal-mark.svg`. To regenerate the embedded
+asset with librsvg: `rsvg-convert -w 440 -h 140 assets/terminal-mark.svg -o internal/ui/brand.png`.
+
 Container rows use compact Braille CPU histories with two samples per cell.
 The selected container's resource lens shows a taller chart with the same green
 gradient, percentage axis, history duration, and visible peak as the main graphs.

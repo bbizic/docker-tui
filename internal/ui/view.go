@@ -79,9 +79,9 @@ func frame(title string, lines []string, width, height int, focused bool) string
 
 func (m *Model) headerHeight() int {
 	if height := m.metricCardHeight(); height > 0 {
-		return 4 + height + 1
+		return m.navigationHeight() + height + 1
 	}
-	return 4
+	return m.navigationHeight()
 }
 
 func (m *Model) bodyHeight() int    { return max(4, m.height-m.headerHeight()-3) }
@@ -133,9 +133,25 @@ func (m *Model) render() (string, []zone) {
 		frames := []string{"◐", "◓", "◑", "◒"}
 		state = frames[int((m.now.UnixMilli()/250)%int64(len(frames)))] + " " + mode
 	}
-	right := state + "  " + m.now.Format("15:04:05") + " "
-	left := " >_ DOCKER / TUI   " + m.contextName()
-	lines := []string{accentStyle.Render(fit(left, m.width-ansi.StringWidth(right))) + mutedStyle.Render(right)}
+	brandWidth, brandHeight := m.brandSize()
+	headerWidth := m.width
+	if brandWidth > 0 {
+		headerWidth -= brandWidth + 3
+	}
+	lines := make([]string, m.navigationHeight())
+	for index := range lines {
+		width := m.width
+		if index < brandHeight {
+			width = headerWidth
+		}
+		lines[index] = baseStyle.Render(strings.Repeat(" ", width))
+	}
+	left := " " + state + "  " + m.now.Format("15:04:05") + "  / " + m.contextName()
+	lines[0] = accentStyle.Render(fit(left, headerWidth))
+	if brandWidth == 0 {
+		right := " >_ DOCKER / TUI "
+		lines[0] = mutedStyle.Render(fit(left, m.width-ansi.StringWidth(right))) + accentStyle.Render(right)
+	}
 	breadcrumb := " engine / " + m.contextName() + " / " + plural(m.resource)
 	if m.scopeKind != "" {
 		breadcrumb += " / " + clean(m.scopeName)
@@ -146,7 +162,11 @@ func (m *Model) render() (string, []zone) {
 	if m.screen == "disk" {
 		breadcrumb = " engine / " + m.contextName() + " / disk usage"
 	}
-	lines = append(lines, mutedStyle.Render(fit(breadcrumb, m.width)))
+	lines[1] = mutedStyle.Render(fit(breadcrumb, headerWidth))
+	tabWidth := m.width
+	if brandHeight == 8 {
+		tabWidth = headerWidth
+	}
 	var tabs string
 	for i, kind := range resourceKinds {
 		name := plural(kind)
@@ -154,7 +174,7 @@ func (m *Model) render() (string, []zone) {
 			name = "disk"
 		}
 		label := fmt.Sprintf(" %d %s ", i+1, name)
-		if m.width < 76 {
+		if tabWidth < 76 {
 			label = fmt.Sprintf(" %d %s ", i+1, []string{"ctrs", "images", "vols", "nets", "ctx", "disk"}[i])
 		}
 		x := ansi.StringWidth(tabs)
@@ -163,16 +183,20 @@ func (m *Model) render() (string, []zone) {
 			style = selectedStyle
 		}
 		tabs += style.Render(label) + " "
-		zones = append(zones, zone{x, 2, ansi.StringWidth(label), 1, kind, 0})
+		zones = append(zones, zone{x, m.tabRow(), ansi.StringWidth(label), 1, kind, 0})
 	}
-	lines = append(lines, baseStyle.Render(fit(tabs, m.width)))
+	lines[m.tabRow()] = baseStyle.Render(fit(tabs, tabWidth))
+	summaryRow := m.tabRow() + 1
 	if m.screen == "metrics" {
-		lines = append(lines, accentStyle.Render(fit(" "+m.detailTitle, m.width)))
+		lines[summaryRow] = accentStyle.Render(fit(" "+m.detailTitle, tabWidth))
 	} else if item, ok := m.selected(); m.screen == "resources" && m.resource == "container" && ok {
 		prefix := " PORTS · p details  "
-		lines = append(lines, accentStyle.Render(prefix)+baseStyle.Render(fit(mappedPortsSummary(item.Ports), m.width-ansi.StringWidth(prefix))))
-	} else {
-		lines = append(lines, baseStyle.Render(strings.Repeat(" ", m.width)))
+		lines[summaryRow] = accentStyle.Render(prefix) + baseStyle.Render(fit(mappedPortsSummary(item.Ports), tabWidth-ansi.StringWidth(prefix)))
+	}
+	if brandWidth > 0 {
+		for index, line := range brandLines(brandWidth) {
+			lines[index] = fit(lines[index], headerWidth) + baseStyle.Render("   ") + line
+		}
 	}
 	if m.metricCardHeight() > 0 {
 		lines = append(lines, m.metricCards(), baseStyle.Render(strings.Repeat(" ", m.width)))

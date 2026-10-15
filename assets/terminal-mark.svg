@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="140" viewBox="0 0 440 140">
+  <title>Docker TUI terminal whale</title>
+  <defs>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#A5FFE8"/>
+      <stop offset=".5" stop-color="#5DE4C7"/>
+      <stop offset="1" stop-color="#268C98"/>
+    </linearGradient>
+    <linearGradient id="cargo" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#A5DCFF"/>
+      <stop offset="1" stop-color="#548AE5"/>
+    </linearGradient>
+    <mask id="details">
+      <rect width="440" height="140" fill="white"/>
+      <circle cx="350" cy="92" r="5" fill="black"/>
+      <path d="M178 91L190 101L178 111M204 112H222" fill="none" stroke="black" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M355 113H378" stroke="black" stroke-width="3"/>
+    </mask>
+  </defs>
+  <!-- Fine terminal brackets and running lights frame the mascot. -->
+  <g fill="none" stroke="#567393" stroke-width="3">
+    <path d="M26 36V10H55M385 10H414V36M26 109V132H55M385 132H414V109"/>
+  </g>
+  <g fill="#BDA4FF"><circle cx="42" cy="24" r="3"/><circle cx="54" cy="24" r="3"/><circle cx="66" cy="24" r="3"/></g>
+  <!-- Stacked, ribbed container crates. -->
+  <g fill="url(#cargo)" stroke="#C3EAFF" stroke-width="2">
+    <rect x="141" y="42" width="43" height="28" rx="3"/>
+    <rect x="190" y="42" width="43" height="28" rx="3"/>
+    <rect x="239" y="42" width="43" height="28" rx="3"/>
+    <rect x="190" y="8" width="43" height="28" rx="3"/>
+  </g>
+  <g stroke="#294B7E" stroke-width="3">
+    <path d="M152 48V65M162 48V65M173 48V65M201 48V65M211 48V65M222 48V65M250 48V65M260 48V65M271 48V65M201 14V31M211 14V31M222 14V31"/>
+  </g>
+  <!-- Forked tail, long hull, cheek, and terminal-prompt cutout. -->
+  <path d="M128 77H333C360 77 381 88 381 106C381 124 358 134 326 134H178C143 134 113 120 101 101C77 101 58 83 58 61C77 61 91 74 100 88C99 67 111 52 128 49C133 66 125 81 115 90L128 77Z" fill="url(#hull)" mask="url(#details)"/>
+  <path d="M147 81H324" stroke="#D5FFF4" stroke-width="3" stroke-linecap="round"/>
+  <path d="M249 118Q258 132 283 132Q272 117 268 114" fill="#287F87"/>
+  <path d="M159 126Q199 135 243 131" fill="none" stroke="#6CDED2" stroke-width="2"/>
+</svg>

@@ -135,3 +135,44 @@ func TestStoppedContainerDoesNotFallBackToEngineMetrics(t *testing.T) {
 		t.Fatal("missing container silently displays unrelated aggregate metrics")
 	}
 }
+
+func TestContainerCPUChartsHandleMulticoreUsageAndShortPanes(t *testing.T) {
+	m := demoModel(t)
+	item, _ := m.selected()
+	at := time.Now()
+	sample := &metric{}
+	sample.add(docker.Stats{At: at, CPU: 120})
+	sample.add(docker.Stats{At: at.Add(time.Second), CPU: 240})
+	m.metrics[item.ID] = sample
+	row := ansi.Strip(m.containerLine(item, false, 78))
+	if !strings.ContainsFunc(row, func(r rune) bool { return r >= 0x2801 && r <= 0x28ff }) {
+		t.Fatal("container row does not render a Braille history")
+	}
+	// Both samples exceed one core. A fixed 100% scale would flatten them.
+	sample.CPU[0] = 240
+	flat := ansi.Strip(m.containerLine(item, false, 78))
+	if row == flat {
+		t.Fatal("multicore CPU variation clipped at 100%")
+	}
+	sample.CPU[0] = 120
+	for _, height := range []int{16, 24, 28, 36, 50} {
+		m.Update(tea.WindowSizeMsg{Width: 120, Height: height})
+		lens := ansi.Strip(m.inspectorView(m.width - m.tableWidth() - 1))
+		if !strings.Contains(lens, "500%") || !strings.Contains(lens, "peak 240%") {
+			t.Fatalf("lens lost its scale or peak in %d-row pane:\n%s", height, lens)
+		}
+		graphRows := 0
+		for _, line := range strings.Split(lens, "\n") {
+			if strings.ContainsFunc(line, func(r rune) bool { return r >= 0x2801 && r <= 0x28ff }) {
+				graphRows++
+			}
+		}
+		if graphRows == 0 {
+			t.Fatalf("lens chart hidden in %d-row pane", height)
+		}
+	}
+	item.State = "exited"
+	if row := m.containerLine(item, false, 78); strings.ContainsFunc(row, func(r rune) bool { return r >= 0x2801 && r <= 0x28ff }) {
+		t.Fatal("stopped container displays a live CPU trace")
+	}
+}

@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"math"
-	"strings"
 	"time"
 
 	"docker-tui/internal/docker"
@@ -79,30 +78,4 @@ func bytesLabel(n float64) string {
 		return fmt.Sprintf("%.0f %s", n, units[index])
 	}
 	return fmt.Sprintf("%.1f %s", n, units[index])
-}
-
-func spark(values []float64, width int, ceiling float64) string {
-	if width <= 0 {
-		return ""
-	}
-	if len(values) == 0 {
-		return strings.Repeat("·", width)
-	}
-	if len(values) > width {
-		values = values[len(values)-width:]
-	}
-	if ceiling <= 0 {
-		for _, value := range values {
-			ceiling = math.Max(ceiling, value)
-		}
-	}
-	ceiling = math.Max(ceiling, 1)
-	bars := []rune("▁▂▃▄▅▆▇█")
-	var result strings.Builder
-	result.WriteString(strings.Repeat("·", width-len(values)))
-	for _, value := range values {
-		level := int(math.Round(math.Max(0, math.Min(1, value/ceiling)) * 7))
-		result.WriteRune(bars[level])
-	}
-	return result.String()
 }

@@ -38,8 +38,9 @@ Docker CLI. Noninteractive connections should already work with `docker ps`.
 
 | Input | Action |
 | --- | --- |
-| `1`–`5`, Tab / Shift+Tab | Containers, images, volumes, networks, contexts |
+| `1`–`6`, Tab / Shift+Tab | Containers, images, volumes, networks, contexts, disk usage |
 | `:c`, `:img`, `:vol`, `:net`, `:ctx` | Jump to a resource; full plural names also work |
+| `6`, `:disk`, `:df` | Disk usage dashboard; `R` refreshes, Escape returns |
 | `/`, Escape | Filter the current list; clear filter and relationship scope |
 | `j` / `k`, arrows, PgUp / PgDown | Navigate resources |
 | `g` | Group by Compose project, network, or no grouping |
@@ -48,6 +49,7 @@ Docker CLI. Noninteractive connections should already work with `docker ps`.
 | Enter | Inspect a container; show containers using an image, volume, or network; select a context |
 | `d` | Inspect the selected resource as JSON |
 | `m` | Expand the selected container's metrics (engine totals on other tabs); press again to return |
+| `p` | Show selected container's full port mappings; press again or Escape to return |
 | `l`, `f` | Open logs; toggle follow within logs |
 | `s`, `S`, `r`, `e` | Start, stop, restart, or open a container shell |
 | `D`, `:prune` | Delete a resource or prune the current resource type; typed confirmation required |
@@ -62,6 +64,38 @@ Use `--no-mouse` to allow normal terminal text selection. The app avoids the
 common `Ctrl+B`, `Ctrl+P`, and Alt+arrow bindings of terminal pane managers.
 In tmux, enable host mouse forwarding with `set -g mouse on` if needed.
 
+## Container ports
+
+Select a container to see its published ports directly below the resource tabs.
+Press `p` or click **p ports** for the full, scrollable list of host addresses and
+ports mapped to container ports/protocols. IPv4, IPv6, UDP, and port ranges are
+preserved. Exposed ports without host bindings appear in a separate section.
+The view updates with the container list; `R` refreshes immediately.
+
+Wide lists include a **PUBLISHED PORTS** column, and the resource lens also shows
+port mappings. Filter with `/8080` to find matching containers. Host addresses
+refer to the selected Docker host, which may be remote. Containers using host
+networking do not have separate Docker port mappings.
+
+## Disk usage
+
+Press `6` or click the **disk** tab for a colored breakdown of images, container
+writable layers, local volumes, and build cache. A stacked bar compares category
+sizes; individual cards show counts, sizes, and reclaimable portions. Small panes
+use a compact table with bars. This view covers the selected Docker context,
+independent of the resource filter or Compose scope.
+
+Data comes from [`docker system df`](https://docs.docker.com/reference/cli/docker/system/df/)
+and refreshes when opened, every 30 seconds while visible, or on `R`. Queries run
+asynchronously with a timeout; failed refreshes retain the last successful report
+and mark it stale. Demo mode supplies simulated storage data.
+
+Sizes and reclaimable amounts are Docker's rounded estimates. Shared image and
+build-cache layers can overlap, so the category sum is not an exact physical
+total or a promise of space recovered by pruning. Host free space, bind mounts,
+container logs/metadata, and caches in separate builders are not comprehensively
+accounted for by this report. Missing measurements appear as `n/a`.
+
 ## Layout and metrics
 
 An 80×24 pane keeps resource navigation, CPU/memory, and selected-container
@@ -71,6 +105,12 @@ taller panes add four aggregate activity charts. Press `m` for a dedicated
 a larger pane. UTF-8 and a modern terminal are recommended; a Nerd Font is not
 required; the font should include Unicode Braille characters. Colors adapt to
 the terminal through Bubble Tea's renderer.
+
+Container rows use compact Braille CPU histories with two samples per cell.
+The selected container's resource lens shows a taller chart with the same green
+gradient, percentage axis, history duration, and visible peak as the main graphs.
+CPU charts scale above 100% for multicore workloads; row charts are labeled
+**CPU / AUTO** because each container scales to its visible history.
 
 Resources refresh every five seconds. Metrics and the last 300 log lines refresh
 every second by default; log following is polling, not a durable log stream.

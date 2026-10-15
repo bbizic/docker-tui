@@ -51,11 +51,26 @@ type Action struct {
 	Kind, Verb, ID string
 }
 
+// DiskCategory contains Docker's rounded system-df summary for one resource type.
+// Image and build-cache categories can share layers; their sum is not host usage.
+type DiskCategory struct {
+	Kind                        string
+	Total, Active               int
+	Size, Reclaimable           float64
+	SizeKnown, ReclaimableKnown bool
+}
+
+type DiskUsage struct {
+	Categories []DiskCategory
+	At         time.Time
+}
+
 // Backend methods may run concurrently. Implementations must honor cancellation.
 type Backend interface {
 	Snapshot(context.Context, string) (Snapshot, error)
 	Contexts(context.Context) ([]Context, error)
 	Stats(context.Context, string) ([]Stats, error)
+	DiskUsage(context.Context, string) (DiskUsage, error)
 	Logs(context.Context, string, string) (string, error)
 	Inspect(context.Context, string, string, string) (string, error)
 	Act(context.Context, string, Action) error

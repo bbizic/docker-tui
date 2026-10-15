@@ -51,7 +51,7 @@ func plot(values []float64, width, height int, ceiling float64, unit string, col
 }
 
 func (m *Model) metricCardHeight() int {
-	if m.screen == "metrics" || m.width < 80 || m.height < 28 {
+	if m.screen == "metrics" || m.screen == "disk" || m.screen == "ports" || m.width < 80 || m.height < 28 {
 		return 0
 	}
 	if m.height >= 44 {

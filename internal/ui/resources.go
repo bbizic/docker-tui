@@ -4,12 +4,40 @@ import (
 	"sort"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"docker-tui/internal/docker"
 )
 
+var resourceKinds = []string{"container", "image", "volume", "network", "context", "disk"}
+
+func (m *Model) activateTab(kind string) tea.Cmd {
+	if kind == "disk" {
+		return m.openDisk()
+	}
+	m.switchResource(kind)
+	return nil
+}
+
+func (m *Model) cycleTab(back bool) tea.Cmd {
+	current := m.resource
+	if m.screen == "disk" {
+		current = "disk"
+	}
+	step := 1
+	if back {
+		step = -1
+	}
+	for index, kind := range resourceKinds {
+		if kind == current {
+			return m.activateTab(resourceKinds[(index+step+len(resourceKinds))%len(resourceKinds)])
+		}
+	}
+	return nil
+}
+
 type row struct {
-	Key, ID, Name, Extra, State, Group string
-	Heading, Collapsed                 bool
+	Key, ID, Name, Extra, State, Group, Ports string
+	Heading, Collapsed                        bool
 }
 
 type groupKey struct {
@@ -98,7 +126,7 @@ func (m *Model) rebuild() {
 	switch m.resource {
 	case "container":
 		for _, item := range m.snapshot.Containers {
-			if !m.inScope(item) || !match(item.Name, item.ID, item.Image, item.Project, item.Service, item.Status, strings.Join(item.Networks, " ")) {
+			if !m.inScope(item) || !match(item.Name, item.ID, item.Image, item.Project, item.Service, item.Status, item.Ports, strings.Join(item.Networks, " ")) {
 				continue
 			}
 			groups := []string{""}
@@ -116,7 +144,7 @@ func (m *Model) rebuild() {
 				}
 			}
 			for _, group := range groups {
-				items = append(items, row{Key: group + "/" + item.ID, ID: item.ID, Name: item.Name, Extra: item.Image, State: item.State, Group: group})
+				items = append(items, row{Key: group + "/" + item.ID, ID: item.ID, Name: item.Name, Extra: item.Image, State: item.State, Group: group, Ports: item.Ports})
 			}
 		}
 	case "image":

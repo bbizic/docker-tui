@@ -50,12 +50,17 @@ type Model struct {
 	lastStats    time.Time
 	lastLogs     time.Time
 	now          time.Time
+	disk         docker.DiskUsage
+	diskBusy     bool
+	diskErr      string
+	lastDisk     time.Time
 
 	err, statsErr, contextErr, notice string
 	confirm                           *confirmation
 	viewport                          viewport.Model
 	detailTitle, logID                string
 	metricID                          string
+	portsID                           string
 	follow                            bool
 }
 
@@ -160,6 +165,12 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	defer func() {
 		m.viewport.SetWidth(max(1, m.width-4))
 		m.viewport.SetHeight(max(1, m.bodyHeight()-2))
+		if m.screen == "ports" {
+			switch message.(type) {
+			case snapshotMsg, tea.WindowSizeMsg:
+				m.refreshPortsView()
+			}
+		}
 		m.keepVisible()
 	}()
 	switch msg := message.(type) {
@@ -177,7 +188,20 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if m.screen == "logs" && !m.logsBusy && m.now.Sub(m.lastLogs) >= m.options.Interval {
 			commands = append(commands, m.loadContent(true, "container", m.logID))
 		}
+		if m.screen == "disk" && !m.diskBusy && m.now.Sub(m.lastDisk) >= 30*time.Second {
+			commands = append(commands, m.loadDiskUsage())
+		}
 		return m, tea.Batch(commands...)
+	case diskUsageMsg:
+		if msg.Epoch != m.epoch {
+			return m, nil
+		}
+		m.diskBusy = false
+		if msg.Err != nil {
+			m.diskErr = clean(msg.Err.Error())
+		} else {
+			m.disk, m.diskErr = msg.Data, ""
+		}
 	case snapshotMsg:
 		if msg.Epoch != m.epoch {
 			return m, nil
@@ -293,7 +317,7 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.click(msg.X, msg.Y)
 		}
 	case tea.MouseWheelMsg:
-		if m.screen == "metrics" {
+		if m.screen == "metrics" || m.screen == "disk" {
 			return m, nil
 		}
 		if !m.options.Mouse || m.confirm != nil || m.inputMode != "" {
@@ -346,7 +370,27 @@ func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 		m.updateFilter()
 		return nil
 	}
+	if m.screen == "disk" {
+		switch key {
+		case "R":
+			return m.loadDiskUsage()
+		case "1", "2", "3", "4", "5":
+			return m.activateTab(resourceKinds[int(key[0]-'1')])
+		case "tab", "shift+tab":
+			return m.cycleTab(key == "shift+tab")
+		}
+	}
 	if m.screen != "resources" {
+		if m.screen == "ports" && key == "R" {
+			if !m.snapshotBusy {
+				return m.loadSnapshot()
+			}
+			return nil
+		}
+		if m.screen == "ports" && key == "p" {
+			m.screen = "resources"
+			return nil
+		}
 		if m.screen == "metrics" && key == "m" {
 			m.screen = "resources"
 			return nil
@@ -366,7 +410,7 @@ func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 			}
 			return nil
 		default:
-			if m.screen == "metrics" {
+			if m.screen == "metrics" || m.screen == "disk" {
 				return nil
 			}
 			if key == "up" || key == "k" || key == "pgup" || key == "home" {
@@ -395,20 +439,10 @@ func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 	case "end":
 		m.cursor = len(m.rows)
 		m.move(-1)
-	case "1", "2", "3", "4", "5":
-		m.switchResource([]string{"container", "image", "volume", "network", "context"}[int(key[0]-'1')])
+	case "1", "2", "3", "4", "5", "6":
+		return m.activateTab(resourceKinds[int(key[0]-'1')])
 	case "tab", "shift+tab":
-		kinds := []string{"container", "image", "volume", "network", "context"}
-		for i, kind := range kinds {
-			if kind == m.resource {
-				step := 1
-				if key == "shift+tab" {
-					step = -1
-				}
-				m.switchResource(kinds[(i+step+len(kinds))%len(kinds)])
-				break
-			}
-		}
+		return m.cycleTab(key == "shift+tab")
 	case ":":
 		m.inputMode, m.input = "command", ""
 	case "/":
@@ -434,6 +468,8 @@ func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 		return m.openInspect()
 	case "m":
 		m.openMetrics()
+	case "p":
+		m.openPorts()
 	case "l":
 		return m.openLogs()
 	case "s":
@@ -503,6 +539,8 @@ func (m *Model) submit() tea.Cmd {
 		m.switchResource("network")
 	case "ctx", "contexts":
 		m.switchResource("context")
+	case "disk", "df":
+		return m.openDisk()
 	case "q", "quit":
 		m.cancel()
 		return tea.Quit
@@ -527,6 +565,7 @@ func (m *Model) submit() tea.Cmd {
 }
 
 func (m *Model) switchResource(kind string) {
+	m.screen = "resources"
 	m.resource, m.filter, m.scopeKind, m.scopeID, m.scopeName = kind, "", "", "", ""
 	m.cursor, m.offset = 0, 0
 	m.rebuild()
@@ -566,6 +605,7 @@ func (m *Model) switchContext(name string) tea.Cmd {
 	m.options.Context = name
 	m.snapshot, m.aggregate = docker.Snapshot{}, metric{}
 	m.metrics = make(map[string]*metric)
+	m.disk, m.diskBusy, m.diskErr, m.lastDisk = docker.DiskUsage{}, false, "", time.Time{}
 	m.connected, m.snapshotBusy, m.statsBusy, m.logsBusy = false, false, false, false
 	m.err, m.statsErr = "", ""
 	m.notice = "Connecting to " + clean(name) + "…"

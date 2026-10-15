@@ -143,16 +143,23 @@ func (m *Model) render() (string, []zone) {
 	if m.filter != "" {
 		breadcrumb += "   filter: " + clean(m.filter)
 	}
+	if m.screen == "disk" {
+		breadcrumb = " engine / " + m.contextName() + " / disk usage"
+	}
 	lines = append(lines, mutedStyle.Render(fit(breadcrumb, m.width)))
 	var tabs string
-	for i, kind := range []string{"container", "image", "volume", "network", "context"} {
-		label := fmt.Sprintf(" %d %s ", i+1, plural(kind))
+	for i, kind := range resourceKinds {
+		name := plural(kind)
+		if kind == "disk" {
+			name = "disk"
+		}
+		label := fmt.Sprintf(" %d %s ", i+1, name)
 		if m.width < 76 {
-			label = fmt.Sprintf(" %d %s ", i+1, []string{"ctrs", "images", "vols", "nets", "ctx"}[i])
+			label = fmt.Sprintf(" %d %s ", i+1, []string{"ctrs", "images", "vols", "nets", "ctx", "disk"}[i])
 		}
 		x := ansi.StringWidth(tabs)
 		style := mutedStyle
-		if m.resource == kind {
+		if (m.resource == kind && m.screen != "disk") || (kind == "disk" && m.screen == "disk") {
 			style = selectedStyle
 		}
 		tabs += style.Render(label) + " "
@@ -161,6 +168,9 @@ func (m *Model) render() (string, []zone) {
 	lines = append(lines, baseStyle.Render(fit(tabs, m.width)))
 	if m.screen == "metrics" {
 		lines = append(lines, accentStyle.Render(fit(" "+m.detailTitle, m.width)))
+	} else if item, ok := m.selected(); m.screen == "resources" && m.resource == "container" && ok {
+		prefix := " PORTS · p details  "
+		lines = append(lines, accentStyle.Render(prefix)+baseStyle.Render(fit(mappedPortsSummary(item.Ports), m.width-ansi.StringWidth(prefix))))
 	} else {
 		lines = append(lines, baseStyle.Render(strings.Repeat(" ", m.width)))
 	}
@@ -172,6 +182,8 @@ func (m *Model) render() (string, []zone) {
 		body = m.confirmView()
 	} else if m.screen == "metrics" {
 		body = m.metricsView()
+	} else if m.screen == "disk" {
+		body = m.diskView()
 	} else if m.screen != "resources" {
 		title := m.detailTitle
 		if m.screen == "logs" {
@@ -213,11 +225,20 @@ func (m *Model) render() (string, []zone) {
 		button("Esc cancel", "cancel")
 	} else if m.screen != "resources" {
 		button("Esc back", "back")
+		if m.screen == "disk" {
+			button("R refresh", "disk-refresh")
+		}
+		if m.screen == "ports" {
+			button("R refresh", "ports-refresh")
+		}
 		if m.screen == "logs" {
 			button("f follow", "follow")
 		}
 	} else {
 		button("Enter open", "enter")
+		if m.resource == "container" {
+			button("p ports", "ports")
+		}
 		if m.resource == "container" && m.grouping != "none" {
 			button("Space group", "group-toggle")
 		}
@@ -244,6 +265,18 @@ func (m *Model) render() (string, []zone) {
 	if m.err == "" && m.statsErr != "" {
 		status = "METRICS STALE: " + m.statsErr
 	}
+	if m.screen == "disk" {
+		status = "Updated " + m.disk.At.Format("15:04:05") + "  · automatic refresh every 30s"
+		if m.diskBusy {
+			status = "Measuring disk usage…  · previous results stay visible"
+		}
+		if m.diskErr != "" {
+			status = "DISK UNAVAILABLE: " + m.diskErr
+			if !m.disk.At.IsZero() {
+				status = "DISK STALE (" + m.disk.At.Format("15:04:05") + "): " + m.diskErr
+			}
+		}
+	}
 	if m.inputMode != "" {
 		prefix := map[string]string{"filter": "/", "command": ":", "confirm": "confirm > "}[m.inputMode]
 		status = prefix + m.input + "▏"
@@ -259,7 +292,7 @@ func (m *Model) render() (string, []zone) {
 		}
 	}
 	if m.inputMode == "command" {
-		hint = " :containers :images :volumes :networks :contexts :project NAME :prune"
+		hint = " :containers :images :volumes :networks :contexts :disk :prune"
 	}
 	if m.inputMode == "confirm" {
 		hint = " Type " + m.confirm.Token + " and press Enter. Esc cancels."
@@ -269,6 +302,12 @@ func (m *Model) render() (string, []zone) {
 	}
 	if m.screen == "logs" {
 		hint = " Last 300 lines · refreshed every " + m.options.Interval.String() + " · ↑/↓ scroll · f follow · Esc back"
+	}
+	if m.screen == "disk" {
+		hint = " █ retained  ▒ reclaimable  · R refresh  · Esc back"
+	}
+	if m.screen == "ports" {
+		hint = " ↑/↓ scroll  · R refresh  · p / Esc back"
 	}
 	lines = append(lines, mutedStyle.Render(fit(hint, m.width)))
 	return strings.Join(lines, "\n"), zones
@@ -346,16 +385,31 @@ func (m *Model) tableView() string {
 
 func (m *Model) containerLine(item row, heading bool, width int) string {
 	nameWidth := max(12, width-47)
+	portsWidth := 0
+	if width >= 96 {
+		portsWidth = 30
+		nameWidth -= portsWidth
+	}
 	state := item.State
 	cpu, mem, graph := "—", "—", ""
 	if sample := m.metrics[item.ID]; sample != nil && item.State == "running" {
 		cpu, mem = fmt.Sprintf("%.1f%%", sample.Sample.CPU), bytesLabel(sample.Sample.MemoryUsed)
-		graph = spark(sample.CPU, 12, 100)
+		values := visibleHistory(sample.CPU, 12)
+		_, peak := summary(values)
+		graph = lipgloss.NewStyle().Foreground(cpuColors.High).Render(brailleGraph(values, 12, 1, graphCeiling(peak, 100), false)[0])
 	}
 	if heading {
-		cpu, mem, graph = "CPU", "MEMORY", "CPU / 100%"
+		cpu, mem, graph = "CPU", "MEMORY", "CPU / AUTO"
 	}
-	return "  " + fit(clean(item.Name), nameWidth) + fit(state, 9) + fit(cpu, 8) + fit(mem, 12) + graph
+	line := "  " + fit(clean(item.Name), nameWidth) + fit(state, 9) + fit(cpu, 8) + fit(mem, 12) + fit(graph, 12)
+	if portsWidth > 0 {
+		ports := mappedPortsSummary(item.Ports)
+		if heading {
+			ports = "PUBLISHED PORTS"
+		}
+		line += "  " + fit(ports, portsWidth)
+	}
+	return line
 }
 
 func (m *Model) inspectorView(width int) string {
@@ -369,13 +423,38 @@ func (m *Model) inspectorView(width int) string {
 	lines := []string{accentStyle.Render(" " + clean(item.Name)), mutedStyle.Render(" " + clean(item.State)), ""}
 	if m.resource == "container" {
 		container, _ := m.container(item.ID)
-		lines = append(lines, " image    "+clean(container.Image), " compose  "+orDash(clean(container.Project)), " status   "+clean(container.Status))
+		// Prioritize the selected container's chart even in a short pane. Its
+		// port summary is also available above the table and in the p view.
+		lines = lines[:2]
 		if sample := m.metrics[item.ID]; sample != nil && item.State == "running" {
-			lines = append(lines, "", fmt.Sprintf(" CPU      %.1f%%", sample.Sample.CPU), accentStyle.Render(" "+spark(sample.CPU, width-4, 100)),
+			inner := width - 4
+			columns := max(1, inner-7)
+			values := visibleHistory(sample.CPU, columns)
+			_, peak := summary(values)
+			graphHeight := min(5, max(2, (m.bodyHeight()-12)/2))
+			lines = append(lines, accentStyle.Render(m.graphTitle(fmt.Sprintf(" CPU      %.1f%%", sample.Sample.CPU))))
+			for _, line := range plot(values, inner, graphHeight, graphCeiling(peak, 100), "%", cpuColors, false) {
+				lines = append(lines, " "+line)
+			}
+			lines = append(lines, mutedStyle.Render(fmt.Sprintf(" %s history · peak %.0f%%", historySpan(sample.Times, columns), peak)),
 				" memory   "+bytesLabel(sample.Sample.MemoryUsed)+" / "+bytesLabel(sample.Sample.MemoryLimit))
 			if sample.RateReady {
 				lines = append(lines, " net ↓↑   "+bytesLabel(sample.RX)+" / "+bytesLabel(sample.TX)+"/s", " disk r/w "+bytesLabel(sample.Read)+" / "+bytesLabel(sample.Write)+"/s")
 			}
+		}
+		lines = append(lines, "")
+		lines = append(lines, " image    "+clean(container.Image), " compose  "+orDash(clean(container.Project)), " status   "+clean(container.Status))
+		lines = append(lines, accentStyle.Render(" PORTS / p full list"))
+		mapped, _ := splitPorts(container.Ports)
+		if len(mapped) == 0 {
+			lines = append(lines, " None published")
+		}
+		for index, mapping := range mapped {
+			if index == 2 {
+				lines = append(lines, " +"+intLabel(len(mapped)-index)+" more · p to view all")
+				break
+			}
+			lines = append(lines, " "+mapping.Host+" → "+mapping.Container)
 		}
 		lines = append(lines, "", lipgloss.NewStyle().Foreground(violet).Render(" RELATIONSHIPS"))
 		for _, network := range container.Networks {
@@ -383,9 +462,6 @@ func (m *Model) inspectorView(width int) string {
 		}
 		for _, volume := range container.Volumes {
 			lines = append(lines, " ├─ vol  "+clean(volume))
-		}
-		if container.Ports != "" {
-			lines = append(lines, " ports    "+clean(container.Ports))
 		}
 	} else if m.resource == "context" {
 		lines = append(lines, wrap(" "+clean(item.Extra), width-3)...)
@@ -458,8 +534,20 @@ func (m *Model) click(x, y int) tea.Cmd {
 		if m.inputMode != "" {
 			return nil
 		}
+		if m.screen == "disk" {
+			for _, kind := range resourceKinds {
+				if zone.Action == kind {
+					return m.activateTab(kind)
+				}
+			}
+			if zone.Action == "disk-refresh" {
+				return m.loadDiskUsage()
+			}
+		}
 		if m.screen != "resources" {
 			switch zone.Action {
+			case "ports-refresh":
+				return m.key(tea.KeyPressMsg{Code: 'R', Text: "R"})
 			case "back":
 				return m.key(tea.KeyPressMsg{Code: tea.KeyEscape})
 			case "follow":
@@ -471,6 +559,8 @@ func (m *Model) click(x, y int) tea.Cmd {
 			return nil
 		}
 		switch zone.Action {
+		case "disk":
+			return m.openDisk()
 		case "container", "image", "volume", "network", "context":
 			m.switchResource(zone.Action)
 		case "row":
@@ -485,6 +575,8 @@ func (m *Model) click(x, y int) tea.Cmd {
 			return m.enter()
 		case "metrics":
 			m.openMetrics()
+		case "ports":
+			m.openPorts()
 		case "logs":
 			return m.openLogs()
 		case "start", "stop", "restart":

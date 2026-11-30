@@ -13,6 +13,10 @@ pane. Built in Go with Bubble Tea v2, Lip Gloss, and Bubbles.
 [![Checks](https://github.com/bbizic/docker-tui/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/bbizic/docker-tui/actions/workflows/check.yml)
 [![Go version](https://img.shields.io/github/go-mod/go-version/bbizic/docker-tui)](go.mod)
 
+![Docker TUI in demo mode, showing live metric charts, containers grouped by Compose project, published ports, and details for the selected API container](assets/demo.png)
+
+*Demo mode with simulated containers. Try it with `./bin/docker-tui --demo` — no Docker daemon required.*
+
 [Quick start](#quick-start) · [Features](#features) · [Keyboard shortcuts](#keyboard-shortcuts) · [Usage guide](docs/usage.md) · [Development](#development)
 
 ## Features

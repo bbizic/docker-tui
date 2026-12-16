@@ -39,13 +39,16 @@ pane. Built in Go with Bubble Tea v2, Lip Gloss, and Bubbles.
 ## Quick start
 
 **Homebrew** on macOS and Linux uses this repository as a custom tap.
+[Review the formula](Formula/docker-tui.rb) before trusting it. Skip the trust
+command on older Homebrew versions that do not support it.
 
 ```sh
 brew tap bbizic/docker-tui https://github.com/bbizic/docker-tui.git
+brew trust --formula bbizic/docker-tui/docker-tui
 brew install bbizic/docker-tui/docker-tui
 ```
 
-**Go 1.24.2 or newer** can install the latest release directly. Make sure
+**Go 1.24.2 or newer** can install the [Go package](https://pkg.go.dev/github.com/bbizic/docker-tui/cmd/docker-tui) directly. Make sure
 your Go binary directory is on your PATH.
 
 ```sh

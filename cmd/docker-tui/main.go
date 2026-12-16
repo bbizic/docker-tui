@@ -5,11 +5,12 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime/debug"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"docker-tui/internal/docker"
-	"docker-tui/internal/ui"
+	"github.com/bbizic/docker-tui/internal/docker"
+	"github.com/bbizic/docker-tui/internal/ui"
 )
 
 var version = "dev"
@@ -23,6 +24,9 @@ func main() {
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
 	if *showVersion {
+		if info, ok := debug.ReadBuildInfo(); ok && version == "dev" && info.Main.Version != "" && info.Main.Version != "(devel)" {
+			version = info.Main.Version
+		}
 		fmt.Println("docker-tui", version)
 		return
 	}

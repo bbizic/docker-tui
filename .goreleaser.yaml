@@ -1,0 +1,64 @@
+version: 2
+project_name: docker-tui
+
+before:
+  hooks:
+    - sh -c 'mkdir -p bin && scripts/notices.sh > bin/THIRD_PARTY_NOTICES.txt'
+
+builds:
+  - main: ./cmd/docker-tui
+    binary: docker-tui
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version=v{{ .Version }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "docker-tui_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - src: bin/THIRD_PARTY_NOTICES.txt
+        strip_parent: true
+
+source:
+  enabled: true
+  format: tar.gz
+  name_template: "docker-tui_{{ .Version }}_source"
+  prefix_template: "docker-tui-{{ .Version }}/"
+
+nfpms:
+  - package_name: docker-tui
+    maintainer: bbizic <3112686+bbizic@users.noreply.github.com>
+    homepage: https://github.com/bbizic/docker-tui
+    description: Terminal dashboard for Docker containers, logs and live metrics
+    formats: [deb, rpm, archlinux]
+    bindir: /usr/bin
+    contents:
+      - src: README.md
+        dst: /usr/share/doc/docker-tui/README.md
+      - src: bin/THIRD_PARTY_NOTICES.txt
+        dst: /usr/share/doc/docker-tui/THIRD_PARTY_NOTICES.txt
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+snapshot:
+  version_template: "{{ .Version }}-dev"
+
+release:
+  github:
+    owner: bbizic
+    name: docker-tui
+  header: |
+    Run `docker-tui --demo` to try the dashboard without Docker. Press `?` for help or `q` to exit.
+    See the [installation guide](https://github.com/bbizic/docker-tui#quick-start) for Go and Homebrew.
+    Verify downloads with `checksums.txt`. The macOS binaries are unnotarized.
+
+changelog:
+  filters:
+    exclude:
+      - '^Update Homebrew formula'

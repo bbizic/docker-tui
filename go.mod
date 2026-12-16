@@ -1,9 +1,6 @@
-module docker-tui
+module github.com/bbizic/docker-tui
 
 go 1.24.2
-
-// termios v0.1.1 omits the AIX window-size API required by the renderer.
-replace github.com/charmbracelet/x/termios => ./third_party/termios
 
 require (
 	charm.land/bubbles/v2 v2.0.0

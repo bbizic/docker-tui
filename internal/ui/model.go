@@ -7,7 +7,7 @@ import (
 
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
-	"docker-tui/internal/docker"
+	"github.com/bbizic/docker-tui/internal/docker"
 )
 
 type Options struct {

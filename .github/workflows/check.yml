@@ -2,6 +2,7 @@ name: check
 
 on:
   push:
+    branches: ["**"]
   pull_request:
 
 permissions:
@@ -38,4 +39,30 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           export GOOS="${TARGET%/*}" GOARCH="${TARGET#*/}" CGO_ENABLED=0
+          if [ "$GOOS" = aix ]; then export GOWORK="$PWD/aix.work"; fi
           go build -trimpath -o /tmp/docker-tui ./cmd/docker-tui
+
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache: false
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: v2.20.6
+          args: release --snapshot --clean
+      - name: Verify checksums, formula and Linux executable
+        run: |
+          version=$(jq -r .version dist/metadata.json)
+          (cd dist && sha256sum --check checksums.txt)
+          scripts/formula.sh "$version" > dist/docker-tui.rb
+          ruby -c dist/docker-tui.rb
+          tar -xzf "dist/docker-tui_${version}_linux_amd64.tar.gz" -C "$RUNNER_TEMP"
+          test "$("$RUNNER_TEMP/docker-tui" --version)" = "docker-tui v$version"
+          test -s "$RUNNER_TEMP/THIRD_PARTY_NOTICES.txt"

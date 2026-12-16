@@ -11,11 +11,12 @@ access. Navigate with the keyboard or mouse, on a full terminal or in a small
 pane. Built in Go with Bubble Tea v2, Lip Gloss, and Bubbles.
 
 [![Checks](https://github.com/bbizic/docker-tui/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/bbizic/docker-tui/actions/workflows/check.yml)
+[![Release](https://img.shields.io/github/v/release/bbizic/docker-tui)](https://github.com/bbizic/docker-tui/releases/latest)
 [![Go version](https://img.shields.io/github/go-mod/go-version/bbizic/docker-tui)](go.mod)
 
 ![Docker TUI in demo mode, showing live metric charts, containers grouped by Compose project, published ports, and details for the selected API container](assets/demo.png)
 
-*Demo mode with simulated containers. Try it with `./bin/docker-tui --demo` — no Docker daemon required.*
+*Demo mode with simulated containers. Try it with `docker-tui --demo` — no Docker daemon required.*
 
 [Quick start](#quick-start) · [Features](#features) · [Keyboard shortcuts](#keyboard-shortcuts) · [Usage guide](docs/usage.md) · [Development](#development)
 
@@ -37,16 +38,32 @@ pane. Built in Go with Bubble Tea v2, Lip Gloss, and Bubbles.
 
 ## Quick start
 
-You need **Go 1.24.2 or newer** and Git to build from source. Use a Unix terminal
-with UTF-8 support; Linux and macOS have native CI checks. Windows is outside the
-current scope.
+**Homebrew** on macOS and Linux uses this repository as a custom tap.
 
 ```sh
-git clone https://github.com/bbizic/docker-tui.git
-cd docker-tui
-go mod download
-go build -trimpath -o bin/docker-tui ./cmd/docker-tui
-./bin/docker-tui --demo
+brew tap bbizic/docker-tui https://github.com/bbizic/docker-tui.git
+brew install bbizic/docker-tui/docker-tui
+```
+
+**Go 1.24.2 or newer** can install the latest release directly. Make sure
+your Go binary directory is on your PATH.
+
+```sh
+go install github.com/bbizic/docker-tui/cmd/docker-tui@latest
+```
+
+**Prebuilt downloads** are available on the [releases page](https://github.com/bbizic/docker-tui/releases/latest).
+Choose `darwin` for macOS or `linux` for Linux, then `arm64` for Apple Silicon
+or 64-bit ARM, or `amd64` for Intel and AMD x86-64. Compare the output of
+`shasum -a 256 <filename>` with the matching line in `checksums.txt` before
+extracting the archive and placing `docker-tui` on your PATH. macOS downloads
+are unnotarized. Linux users can also download Debian, RPM and Arch packages.
+
+Try it in a UTF-8 terminal.
+
+```sh
+docker-tui --version
+docker-tui --demo
 ```
 
 Demo mode never runs Docker commands. Press `?` for help or `q` to quit.
@@ -56,7 +73,7 @@ connect it to a Docker Engine, and run:
 
 ```sh
 docker ps
-./bin/docker-tui
+docker-tui
 ```
 
 Use a terminal at least **80×24** for a comfortable layout. Wider panes show more
@@ -66,9 +83,9 @@ not required, but your font should include Unicode Braille characters.
 ## Usage
 
 ```sh
-./bin/docker-tui --context my-remote-engine
-./bin/docker-tui --interval 3s --shell /bin/bash
-./bin/docker-tui --no-mouse
+docker-tui --context my-remote-engine
+docker-tui --interval 3s --shell /bin/bash
+docker-tui --no-mouse
 ```
 
 | Flag | Purpose | Default |
@@ -125,7 +142,16 @@ Read more about [container ports](docs/usage.md#container-ports),
 
 ## Development
 
-With Go and Make installed, run these commands from the repository root:
+To build from source, install Git, Make and Go 1.24.2 or newer.
+
+```sh
+git clone https://github.com/bbizic/docker-tui.git
+cd docker-tui
+make build
+./bin/docker-tui --demo
+```
+
+Run these commands from the repository root:
 
 ```sh
 go mod download  # download pinned dependencies
@@ -157,6 +183,14 @@ The project follows the conventional Go layout:
 Tests live beside their packages as `*_test.go`. Generated binaries go in the
 ignored `bin/` directory. Formatting and checks are defined in the [Makefile](Makefile).
 
+### Releases
+
+Run `goreleaser release --snapshot --clean` with GoReleaser 2.20.6 to build a
+local preview in `dist/`. After CI passes on main, push a new `vX.Y.Z` tag
+to publish the archives, Linux packages and SHA-256 checksums on GitHub.
+The [release workflow](.github/workflows/release.yml) updates the Homebrew
+formula on main using the source archive checksum. Go installs use the same tag.
+
 ### Portability
 
 The application has no C dependencies. CI runs native checks on Linux and macOS,
@@ -166,6 +200,13 @@ separate executable for each OS and architecture:
 ```sh
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bin/docker-tui-linux-amd64 ./cmd/docker-tui
 CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -o bin/docker-tui-freebsd-amd64 ./cmd/docker-tui
+```
+
+For AIX, build from a checkout with the workspace that enables the local
+[termios patch](third_party/termios/README.md).
+
+```sh
+GOWORK="$PWD/aix.work" CGO_ENABLED=0 GOOS=aix GOARCH=ppc64 go build -o bin/docker-tui-aix ./cmd/docker-tui
 ```
 
 Cross-compilation does not establish runtime compatibility. Terminal input,

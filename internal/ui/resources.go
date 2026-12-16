@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"docker-tui/internal/docker"
+	"github.com/bbizic/docker-tui/internal/docker"
 )
 
 var resourceKinds = []string{"container", "image", "volume", "network", "context", "disk"}

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"docker-tui/internal/docker"
+	"github.com/bbizic/docker-tui/internal/docker"
 	"github.com/charmbracelet/x/ansi"
 )
 

@@ -10,7 +10,7 @@ The addition delegates window-size reads to `golang.org/x/sys/unix` using
 the platform's `TIOCGWINSZ` constant. It does not provide the
 rest of termios's configuration API on AIX, which the renderer does not need.
 
-The root `go.mod` uses a local replacement. Remove this directory and the
+Only AIX builds use the local replacement in `aix.work`. Remove this directory and the
 replacement when an upstream release provides the missing AIX operations.
 Recheck the Unix build matrix after changing either terminal dependency.
 Cross-compilation checks this adapter; native AIX behavior is not yet tested.

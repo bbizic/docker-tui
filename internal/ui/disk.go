@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"docker-tui/internal/docker"
+	"github.com/bbizic/docker-tui/internal/docker"
 )
 
 type diskUsageMsg struct {

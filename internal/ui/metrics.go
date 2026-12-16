@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"docker-tui/internal/docker"
+	"github.com/bbizic/docker-tui/internal/docker"
 )
 
 const historyLimit = 240

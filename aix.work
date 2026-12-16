@@ -1,0 +1,6 @@
+go 1.24.2
+
+use .
+
+// termios v0.1.1 lacks the AIX window-size API required by the renderer.
+replace github.com/charmbracelet/x/termios => ./third_party/termios
